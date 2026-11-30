@@ -8,6 +8,8 @@ class AdfsResourceOwner extends GenericResourceOwner
 {
     protected $token = null;
 
+    protected array $claims = [];
+
     /**
      * @param AccessToken $token
      * @param array $response
@@ -17,15 +19,18 @@ class AdfsResourceOwner extends GenericResourceOwner
     {
         parent::__construct($response, $resourceOwnerId);
         $this->token = $token;
+        $this->claims = $this->parseToken($token);
+    }
 
-        $data = $this->parseToken($token);
+    // For legacy compatibility, __get will target the claims previously set as dynamic properties inside this class.
+    public function __get($name)
+    {
+        return $this->claims[$name] ?? null;
+    }
 
-        foreach ($data as $key => $value) {
-            if (!is_string($key)) {
-                continue;
-            }
-            $this->$key = $value;
-        }
+    public function __isset($name)
+    {
+        return isset($this->claims[$name]);
     }
 
     /**
@@ -35,7 +40,7 @@ class AdfsResourceOwner extends GenericResourceOwner
      */
     public function getEmail()
     {
-        return $this->email;
+        return $this->claims['email'] ?? null;
     }
 
     /**
@@ -45,7 +50,7 @@ class AdfsResourceOwner extends GenericResourceOwner
      */
     public function getName()
     {
-        return $this->given_name;
+        return $this->claims['given_name'] ?? null;
     }
 
     /**
@@ -55,12 +60,7 @@ class AdfsResourceOwner extends GenericResourceOwner
      */
     public function toArray()
     {
-        $data =  $this->parseToken($this->token);
-        if (!is_array($data)) {
-            return [];
-        }
-
-        return $data;
+        return $this->claims;
     }
 
     /**
